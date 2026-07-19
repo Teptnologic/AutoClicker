@@ -1,0 +1,110 @@
+# DIGIMON UP (Bandai Namco) reroll config
+#
+# Emulator: 1080x1920 portrait, and ALL template PNGs in templates/digimon_up/
+# must be cropped from screenshots taken at that same resolution (see the
+# README in that folder for how to capture them).
+#
+# The step list below encodes the known reroll route:
+#   language -> ToS -> customer info -> partner select -> tutorial ->
+#   Special Summon 10-pull -> check for the featured Digimon ->
+#   Menu > Other > Delete Account -> repeat
+# Screen order can drift between game versions, so expect to reorder/add a few
+# steps the first time you run it with real templates.
+
+game:
+  package: com.bandainamcoent.dgup_ww
+  resolution: [1080, 1920]
+
+templates_dir: templates/digimon_up
+threshold: 0.87
+poll_interval: 1.5
+
+# Popups that can appear at any time; tapped away before every step.
+interrupts:
+  - template: btn_close          # generic X button on news/event popups
+  - template: btn_ok             # generic OK on info dialogs
+
+flows:
+  fresh_start:
+    - name: title_screen
+      find: [title_tap_to_start]
+      action: tap_match
+      timeout: 300               # first boot includes an asset download
+    - name: language_confirm
+      find: [btn_language_confirm]
+      action: tap_match
+      optional: true             # only shown on a truly fresh install
+    - name: tos_agree
+      find: [btn_tos_agree]
+      action: tap_match
+      optional: true
+    - name: customer_info_confirm
+      find: [btn_info_confirm]
+      action: tap_match
+      optional: true
+    - name: skip_intro
+      find: [btn_skip]
+      action: tap_match
+      optional: true
+      until_gone: true
+    - name: partner_select        # any of the 15 partners is fine for rerolling;
+      find: [partner_choice]      # crop the frame of whichever one you tap
+      action: tap_match
+      timeout: 120
+    - name: partner_confirm
+      find: [btn_confirm]
+      action: tap_match
+    - name: tutorial_taps          # blind-tap through guided tutorial arrows
+      find: [tutorial_arrow]
+      action: tap_match
+      optional: true
+      until_gone: true
+      timeout: 300
+
+  summon:
+    - name: open_summon
+      find: [btn_summon_menu]
+      action: tap_match
+      timeout: 120
+    - name: special_banner
+      find: [banner_special_summon]
+      action: tap_match
+    - name: pull_x10
+      find: [btn_summon_x10]
+      action: tap_match
+    - name: confirm_pull
+      find: [btn_confirm]
+      action: tap_match
+      optional: true
+    - name: wait_animation
+      find: [summon_result_marker]   # anything that only exists on the result screen
+      action: wait
+      timeout: 120
+
+  delete_account:
+    - name: open_menu
+      find: [btn_menu]
+      action: tap_match
+      timeout: 120
+    - name: tab_other
+      find: [btn_menu_other]
+      action: tap_match
+    - name: delete_account
+      find: [btn_delete_account]
+      action: tap_match
+    - name: confirm_delete
+      find: [btn_delete_confirm]
+      action: tap_match
+    - name: final_confirm
+      find: [btn_delete_confirm_final]
+      action: tap_match
+      optional: true
+
+evaluate:
+  # Crop these from the summon RESULT screen: the featured SSR's card/banner
+  # art, or its name text. Multiple crops = multiple targets, any one counts.
+  success_templates:
+    - target_featured_ssr
+  threshold: 0.90                # stricter than navigation matching
+  max_result_taps: 15            # taps to reveal all 10 cards + close
+  tap_point: [540, 1600]         # neutral "tap to continue" spot
